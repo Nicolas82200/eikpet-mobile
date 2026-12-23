@@ -8,6 +8,7 @@ import PrimaryButton from '../components/PrimaryButton';
 import * as api from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
 import { usePremium } from '../subscriptions/PurchasesContext';
+import { PLAN_LIMITS_ENABLED } from '../subscriptions/planLimits';
 import { showError } from '../utils/errorHandling';
 import type { AppStackParamList } from '../navigation/types';
 import { colors, radius, spacing, typography } from '../theme/colors';
@@ -72,10 +73,16 @@ export default function AccountScreen({ navigation }: Props) {
     <>
       <KeyboardAvoidingScreen>
         <View style={styles.container}>
-          <Card style={styles.planCard}>
-            <Text style={styles.planLabel}>{isPremium ? 'Abonnement premium actif' : 'Plan gratuit'}</Text>
-            {!isPremium && <PrimaryButton title="Passer premium" onPress={() => navigation.navigate('Paywall')} />}
-          </Card>
+          {PLAN_LIMITS_ENABLED ? (
+            <Card style={styles.planCard}>
+              <Text style={styles.planLabel}>{isPremium ? 'Abonnement premium actif' : 'Plan gratuit'}</Text>
+              {!isPremium && <PrimaryButton title="Passer premium" onPress={() => navigation.navigate('Paywall')} />}
+            </Card>
+          ) : (
+            <Card style={styles.planCard}>
+              <Text style={styles.planLabel}>Toutes les fonctionnalites sont ouvertes</Text>
+            </Card>
+          )}
 
           <Text style={styles.title}>Changer le mot de passe</Text>
           <TextInput
