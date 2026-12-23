@@ -13,6 +13,8 @@ function makeVaccine(overrides: Partial<HealthEntry> = {}): HealthEntry {
     report: null,
     price: null,
     nextReminderDate: null,
+    recurrenceInterval: null,
+    recurrenceUnit: null,
     ...overrides,
   };
 }
