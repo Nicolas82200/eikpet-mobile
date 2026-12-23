@@ -12,7 +12,7 @@ import Card from '../components/Card';
 import DatePickerInput from '../components/DatePickerInput';
 import Dropdown from '../components/Dropdown';
 import PrimaryButton from '../components/PrimaryButton';
-import ReminderPicker from '../components/ReminderPicker';
+import ReminderPicker, { formatRecurrence, type Recurrence } from '../components/ReminderPicker';
 import ScreenHeader from '../components/ScreenHeader';
 import TimePickerInput from '../components/TimePickerInput';
 import { HEALTH_ENTRY_TYPES, getHealthEntryTypeLabel } from '../data/healthEntryTypes';
@@ -40,7 +40,7 @@ export default function HealthEntriesScreen({ route }: Props) {
   const [customTypeLabel, setCustomTypeLabel] = useState('');
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('');
-  const [recurrenceMonths, setRecurrenceMonths] = useState<number | null>(null);
+  const [recurrence, setRecurrence] = useState<Recurrence | null>(null);
   const [isPastAppointment, setIsPastAppointment] = useState(false);
   const [createPrice, setCreatePrice] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -63,7 +63,7 @@ export default function HealthEntriesScreen({ route }: Props) {
     setCustomTypeLabel(step.label);
     setScheduledDate(step.targetDate);
     setScheduledTime('');
-    setRecurrenceMonths(null);
+    setRecurrence(null);
     setIsPastAppointment(false);
     setCreatePrice('');
     setModalVisible(true);
@@ -74,7 +74,7 @@ export default function HealthEntriesScreen({ route }: Props) {
     setCustomTypeLabel('');
     setScheduledDate('');
     setScheduledTime('');
-    setRecurrenceMonths(null);
+    setRecurrence(null);
     setIsPastAppointment(false);
     setCreatePrice('');
   };
@@ -87,7 +87,8 @@ export default function HealthEntriesScreen({ route }: Props) {
         scheduledDate,
         scheduledTime: scheduledTime || undefined,
         customTypeLabel: customTypeLabel.trim() || undefined,
-        recurrenceMonths: recurrenceMonths ?? undefined,
+        recurrenceInterval: recurrence?.interval,
+        recurrenceUnit: recurrence?.unit,
         status: isPastAppointment ? 'fait' : 'prevu',
         price: isPastAppointment && createPrice ? parseFloat(createPrice) : undefined,
       });
@@ -203,7 +204,14 @@ export default function HealthEntriesScreen({ route }: Props) {
               {item.scheduledTime ? ` a ${formatTime(item.scheduledTime)}` : ''} —{' '}
               {item.status === 'fait' ? 'Fait' : 'Prevu'}
             </Text>
-            {item.nextReminderDate && <Text style={styles.cardSubtitle}>Prochain rappel : {item.nextReminderDate}</Text>}
+            {item.nextReminderDate && (
+              <Text style={styles.cardSubtitle}>
+                Prochain rappel : {item.nextReminderDate}
+                {formatRecurrence(item.recurrenceInterval, item.recurrenceUnit)
+                  ? ` — 🔁 ${formatRecurrence(item.recurrenceInterval, item.recurrenceUnit)}`
+                  : ''}
+              </Text>
+            )}
             {item.report && <Text style={styles.cardReport}>{item.report}</Text>}
             <View style={styles.cardActions}>
               {item.status !== 'fait' && (
@@ -251,7 +259,7 @@ export default function HealthEntriesScreen({ route }: Props) {
         />
         <DatePickerInput value={scheduledDate} onChange={setScheduledDate} placeholder="Date de l'echeance" />
         <TimePickerInput value={scheduledTime} onChange={setScheduledTime} placeholder="Heure (optionnel)" />
-        <ReminderPicker value={recurrenceMonths} onChange={setRecurrenceMonths} />
+        <ReminderPicker value={recurrence} onChange={setRecurrence} />
 
         {isPastAppointment && (
           <TextInput

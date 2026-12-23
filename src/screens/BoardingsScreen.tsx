@@ -16,7 +16,6 @@ import ScreenHeader from '../components/ScreenHeader';
 import { useRefreshable } from '../hooks/useRefreshable';
 import { isPlanLimitError, showError, showLoadError } from '../utils/errorHandling';
 import { cancelBoardingReminders, scheduleBoardingReminders } from '../notifications/localReminders';
-import { usePremium } from '../subscriptions/PurchasesContext';
 import { colors, radius, spacing, typography } from '../theme/colors';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Boardings'>;
@@ -47,7 +46,6 @@ function formatDueDate(entry: BoardingEntry): string {
 
 export default function BoardingsScreen({ route, navigation }: Props) {
   const { animalId, animalName } = route.params;
-  const { isPremium } = usePremium();
   const [entries, setEntries] = useState<BoardingEntry[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [name, setName] = useState('');
@@ -122,7 +120,6 @@ export default function BoardingsScreen({ route, navigation }: Props) {
       boardingId: entry.id,
       boardingName: entry.name,
       dueDate: entry.dueDate.slice(0, 10),
-      isPremium,
     }).catch(() => undefined);
   };
 

@@ -12,7 +12,7 @@ import Card from '../components/Card';
 import DatePickerInput from '../components/DatePickerInput';
 import Dropdown from '../components/Dropdown';
 import PrimaryButton from '../components/PrimaryButton';
-import ReminderPicker from '../components/ReminderPicker';
+import ReminderPicker, { formatRecurrence, type Recurrence } from '../components/ReminderPicker';
 import ScreenHeader from '../components/ScreenHeader';
 import TimePickerInput from '../components/TimePickerInput';
 import { HEALTH_ENTRY_TYPES, getHealthEntryTypeColor, getHealthEntryTypeLabel } from '../data/healthEntryTypes';
@@ -89,8 +89,9 @@ function getPrecisionOptions(type: HealthEntryType | null, species: string | und
 }
 
 export default function CalendarScreen({ route }: Props) {
-  const { householdId, householdName } = route.params;
-  const [entries, setEntries] = useState<CalendarEntry[]>([]);
+  const { householdId, householdName, animalId: focusedAnimalId, animalName: focusedAnimalName } =
+    route.params;
+  const [allEntries, setAllEntries] = useState<CalendarEntry[]>([]);
   const [animals, setAnimals] = useState<Animal[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -104,17 +105,23 @@ export default function CalendarScreen({ route }: Props) {
   const [customTypeLabel, setCustomTypeLabel] = useState('');
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('');
-  const [recurrenceMonths, setRecurrenceMonths] = useState<number | null>(null);
+  const [recurrence, setRecurrence] = useState<Recurrence | null>(null);
 
   const load = useCallback(() => {
     return Promise.all([
-      api.listUpcomingReminders(householdId).then(setEntries).catch(showLoadError),
+      api.listUpcomingReminders(householdId).then(setAllEntries).catch(showLoadError),
       api.listAnimals(householdId).then(setAnimals).catch(showLoadError),
     ]);
   }, [householdId]);
   const { refreshing, trigger, onRefresh } = useRefreshable(load);
 
   useFocusEffect(trigger);
+
+  // Calendrier par animal : meme ecran, filtre sur un seul animal quand on arrive depuis sa fiche.
+  const entries = useMemo(
+    () => (focusedAnimalId ? allEntries.filter((e) => e.animalId === focusedAnimalId) : allEntries),
+    [allEntries, focusedAnimalId],
+  );
 
   const selectedAnimal = animals.find((a) => a.id === selectedAnimalId);
 
@@ -156,7 +163,7 @@ export default function CalendarScreen({ route }: Props) {
     : [...entries].sort((a, b) => entryDisplayDate(a).localeCompare(entryDisplayDate(b)));
 
   const openModal = () => {
-    setSelectedAnimalId(animals[0]?.id ?? null);
+    setSelectedAnimalId(focusedAnimalId ?? animals[0]?.id ?? null);
     setModalVisible(true);
   };
 
@@ -168,7 +175,8 @@ export default function CalendarScreen({ route }: Props) {
         scheduledDate,
         scheduledTime: scheduledTime || undefined,
         customTypeLabel: customTypeLabel.trim() || undefined,
-        recurrenceMonths: recurrenceMonths ?? undefined,
+        recurrenceInterval: recurrence?.interval,
+        recurrenceUnit: recurrence?.unit,
       });
       if (scheduledTime) {
         await scheduleAppointmentFollowUp({
@@ -184,7 +192,7 @@ export default function CalendarScreen({ route }: Props) {
       setCustomTypeLabel('');
       setScheduledDate('');
       setScheduledTime('');
-      setRecurrenceMonths(null);
+      setRecurrence(null);
       setModalVisible(false);
       load();
     } catch (error) {
@@ -199,7 +207,10 @@ export default function CalendarScreen({ route }: Props) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <ScreenHeader title={`Calendrier — ${householdName}`} action={<AddIconButton onPress={openModal} />} />
+        <ScreenHeader
+          title={`Calendrier — ${focusedAnimalName ?? householdName}`}
+          action={<AddIconButton onPress={openModal} />}
+        />
 
         <View style={styles.monthNav}>
           <TouchableOpacity onPress={goToPreviousMonth} style={styles.monthNavButton}>
@@ -268,13 +279,19 @@ export default function CalendarScreen({ route }: Props) {
               <View style={[styles.entryColorBar, { backgroundColor: getHealthEntryTypeColor(item.type) }]} />
               <View style={styles.entryContent}>
                 <Text style={styles.cardTitle}>
-                  {item.animalName} — {item.customTypeLabel ?? getHealthEntryTypeLabel(item.type)}
+                  {focusedAnimalId ? '' : `${item.animalName} — `}
+                  {item.customTypeLabel ?? getHealthEntryTypeLabel(item.type)}
                 </Text>
                 <Text style={styles.cardSubtitle}>
                   {item.nextReminderDate
                     ? `Rappel le ${item.nextReminderDate}`
                     : `Prevu le ${item.scheduledDate}${item.scheduledTime ? ` a ${formatTime(item.scheduledTime)}` : ''}`}
                 </Text>
+                {formatRecurrence(item.recurrenceInterval, item.recurrenceUnit) && (
+                  <Text style={styles.cardRecurrence}>
+                    🔁 {formatRecurrence(item.recurrenceInterval, item.recurrenceUnit)}
+                  </Text>
+                )}
               </View>
             </View>
           </Card>
@@ -287,8 +304,8 @@ export default function CalendarScreen({ route }: Props) {
           <Text style={styles.empty}>Ajoute d&apos;abord un animal pour lui creer une echeance.</Text>
         ) : (
           <>
-            <Text style={styles.label}>Animal</Text>
-            <View style={styles.chipRow}>
+            {!focusedAnimalId && <Text style={styles.label}>Animal</Text>}
+            <View style={focusedAnimalId ? styles.hidden : styles.chipRow}>
               {animals.map((a) => (
                 <TouchableOpacity
                   key={a.id}
@@ -312,7 +329,7 @@ export default function CalendarScreen({ route }: Props) {
             />
             <DatePickerInput value={scheduledDate} onChange={setScheduledDate} placeholder="Date de l'echeance" />
             <TimePickerInput value={scheduledTime} onChange={setScheduledTime} placeholder="Heure (optionnel)" />
-            <ReminderPicker value={recurrenceMonths} onChange={setRecurrenceMonths} />
+            <ReminderPicker value={recurrence} onChange={setRecurrence} />
             <PrimaryButton title="Ajouter" onPress={onCreate} disabled={!selectedAnimalId || !type || !scheduledDate} />
           </>
         )}
@@ -323,6 +340,8 @@ export default function CalendarScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  hidden: { display: 'none' },
+  cardRecurrence: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   content: { padding: spacing.lg },
   monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm, marginBottom: spacing.sm },
   monthNavButton: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },

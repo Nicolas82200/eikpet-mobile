@@ -267,7 +267,7 @@ export function listReports(animalId: number): Promise<HealthEntry[]> {
 
 export function createHealthEntry(
   animalId: number,
-  input: Partial<HealthEntry> & { recurrenceMonths?: number },
+  input: Partial<HealthEntry>,
 ): Promise<HealthEntry> {
   return apiRequest(`/animals/${animalId}/health-entries`, { method: 'POST', body: input });
 }
@@ -275,7 +275,7 @@ export function createHealthEntry(
 export function updateHealthEntry(
   animalId: number,
   entryId: number,
-  input: Partial<HealthEntry> & { recurrenceMonths?: number },
+  input: Partial<HealthEntry>,
 ): Promise<HealthEntry> {
   return apiRequest(`/animals/${animalId}/health-entries/${entryId}`, { method: 'PUT', body: input });
 }

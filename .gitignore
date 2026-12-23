@@ -41,3 +41,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase (FCM) : config par projet, a fournir localement ou via un secret EAS
+google-services.json
+GoogleService-Info.plist

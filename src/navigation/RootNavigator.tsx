@@ -99,7 +99,11 @@ function AppNavigator() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
 
   useEffect(() => {
-    registerForPushNotifications().catch(() => undefined);
+    // Un echec ici (permission refusee, google-services.json absent, Expo Go) ne doit pas
+    // casser l'app, mais rester visible : sans token, aucun rappel serveur n'arrive.
+    registerForPushNotifications().catch((error) =>
+      console.warn('[EikPet] Enregistrement du token push impossible', error),
+    );
     ensureBoardingNotificationCategory().catch(() => undefined);
 
     Notifications.getLastNotificationResponseAsync().then((response) => {

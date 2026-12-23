@@ -206,6 +206,22 @@ export default function AnimalDetailScreen({ route, navigation }: Props) {
           <TouchableOpacity
             style={styles.dashboardTile}
             activeOpacity={0.85}
+            onPress={() =>
+              navigation.navigate('Calendar', {
+                householdId,
+                householdName: animal.name,
+                animalId,
+                animalName: animal.name,
+              })
+            }
+          >
+            <Text style={styles.dashboardTileIcon}>🗓️</Text>
+            <Text style={styles.dashboardTileTitle}>Calendrier</Text>
+            <Text style={styles.dashboardTileSubtitle}>Echeances et rappels recurrents de cet animal</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.dashboardTile}
+            activeOpacity={0.85}
             onPress={() => navigation.navigate('Documents', { householdId, animalId })}
           >
             <Text style={styles.dashboardTileIcon}>📄</Text>

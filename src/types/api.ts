@@ -82,6 +82,7 @@ export interface SurgicalHistoryEntry {
 export type HealthEntryType =
   | 'vaccin'
   | 'vermifuge'
+  | 'antiparasitaire'
   | 'rdv_veto'
   | 'osteo'
   | 'dentiste_equin'
@@ -101,7 +102,12 @@ export interface HealthEntry {
   report: string | null;
   price: number | null;
   nextReminderDate: string | null;
+  /** null = echeance ponctuelle. Sinon le rappel revient tous les N recurrenceUnit. */
+  recurrenceInterval: number | null;
+  recurrenceUnit: RecurrenceUnit | null;
 }
+
+export type RecurrenceUnit = 'jour' | 'mois';
 
 export interface CalendarEntry extends HealthEntry {
   animalName: string;

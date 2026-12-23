@@ -11,7 +11,7 @@ export type AppStackParamList = {
   AnimalDetail: { animalId: number; animalName: string; householdId: number };
   MedicalProfile: { animalId: number; animalName: string; species: string; householdId: number };
   HealthEntries: { animalId: number; animalName: string; species: string };
-  Calendar: { householdId: number; householdName: string };
+  Calendar: { householdId: number; householdName: string; animalId?: number; animalName?: string };
   Documents: { householdId: number; animalId?: number };
   Providers: { householdId: number; householdName: string };
   Boardings: { animalId: number; animalName: string };

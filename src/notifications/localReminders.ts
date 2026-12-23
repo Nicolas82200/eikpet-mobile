@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { OVERDUE_OFFSETS, REMINDER_OFFSETS, buildBoardingNotification } from './reminderMessages';
 
 const FOLLOW_UP_DELAY_MS = 60 * 60 * 1000; // 1h apres le rdv
 
@@ -117,7 +118,6 @@ interface BoardingReminderParams {
   boardingId: number;
   boardingName: string;
   dueDate: string; // AAAA-MM-JJ
-  isPremium: boolean;
 }
 
 export type BoardingReminderNotificationData = {
@@ -128,55 +128,33 @@ export type BoardingReminderNotificationData = {
 };
 
 /**
- * Rappels d'echeance de pension : 1 jour avant en gratuit ; 1 semaine avant puis chaque jour
- * jusqu'a l'echeance, plus des relances apres coup (J+1, J+3, J+7), en premium.
+ * Rappels d'echeance de pension sur le meme echeancier que le reste de l'app
+ * (J-7, J-3, J-1, jour J), suivis de relances tant que le paiement n'est pas marque regle.
  */
 export async function scheduleBoardingReminders(params: BoardingReminderParams): Promise<void> {
-  const { animalId, animalName, boardingId, boardingName, dueDate, isPremium } = params;
+  const { animalId, animalName, boardingId, boardingName, dueDate } = params;
   await cancelBoardingReminders(boardingId);
 
   const due = new Date(`${dueDate}T00:00:00`);
   due.setHours(BOARDING_REMINDER_HOUR, 0, 0, 0);
   const now = Date.now();
 
-  const notices: { date: Date; title: string; body: string }[] = [];
+  const offsets = [...REMINDER_OFFSETS, ...OVERDUE_OFFSETS.map((d) => -d)];
 
-  if (isPremium) {
-    for (let daysBefore = 7; daysBefore >= 1; daysBefore--) {
-      const date = new Date(due);
-      date.setDate(date.getDate() - daysBefore);
-      notices.push({
-        date,
-        title: 'Pension a venir',
-        body: `${boardingName} — ${animalName} : echeance dans ${daysBefore} jour(s)`,
-      });
-    }
-    notices.push({ date: new Date(due), title: "C'est le jour du paiement", body: `${boardingName} — ${animalName}` });
-    for (const daysAfter of [1, 3, 7]) {
-      const date = new Date(due);
-      date.setDate(date.getDate() + daysAfter);
-      notices.push({
-        date,
-        title: "Vous n'avez pas paye",
-        body: `${boardingName} — ${animalName} : le paiement est en retard`,
-      });
-    }
-  } else {
+  for (const daysUntil of offsets) {
     const date = new Date(due);
-    date.setDate(date.getDate() - 1);
-    notices.push({ date, title: 'Pension a venir', body: `${boardingName} — ${animalName} : echeance demain` });
-  }
+    date.setDate(date.getDate() - daysUntil);
+    if (date.getTime() <= now) continue;
 
-  for (const notice of notices) {
-    if (notice.date.getTime() <= now) continue;
+    const { title, body } = buildBoardingNotification(boardingName, animalName, daysUntil);
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: notice.title,
-        body: notice.body,
+        title,
+        body,
         data: { kind: 'boarding-due', animalId, animalName, boardingId } satisfies BoardingReminderNotificationData,
         categoryIdentifier: BOARDING_DUE_CATEGORY,
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: notice.date },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
     });
   }
 }
