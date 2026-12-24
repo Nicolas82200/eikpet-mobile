@@ -39,7 +39,7 @@
       "./plugins/withDisableForceDark.js"
     ],
     "extra": {
-      "apiBaseUrl": "https://137-74-163-226.nip.io",
+      "apiBaseUrl": "https://eikpet-api.wyrdane.com",
       "revenueCatApiKeyIos": "",
       "revenueCatApiKeyAndroid": "",
       "eas": {
